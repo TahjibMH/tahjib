@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Admin — M. H. Tahjib</title>
+<link rel="icon" href="data:,⚙">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E12; --bg-p:#11171C; --bg-p2:#161D23; --bg-p3:#1C242C;
+    --hairline:rgba(236,239,241,.09); --amber:#FFB347; --cyan:#4FD8E0;
+    --green:#5CE08A; --red:#FF6B6B;
+    --t1:#ECEFF1; --t2:#8B98A1; --t3:#5C6770;
+    --mono:'IBM Plex Mono',monospace;
+    --sans:'IBM Plex Sans',sans-serif;
+    --display:'Space Grotesk',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--t1);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--amber);color:var(--bg);}
+
+  /* Layout */
+  .topbar{position:sticky;top:0;z-index:100;background:rgba(10,14,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--hairline);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .brand{font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:var(--amber);}
+  .topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .status-pill{font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:5px 12px;border:1px solid var(--hairline);color:var(--t3);}
+  .status-pill.ok{border-color:var(--green);color:var(--green);}
+  .status-pill.err{border-color:var(--red);color:var(--red);}
+  .status-pill.busy{border-color:var(--amber);color:var(--amber);}
+
+  main{max-width:860px;margin:0 auto;padding:32px 24px 80px;}
+  .card{background:var(--bg-p);border:1px solid var(--hairline);margin-bottom:16px;}
+  .card-head{padding:14px 20px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+  .card-head h3{font-family:var(--display);font-size:15px;font-weight:600;}
+  .card-head .label{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;}
+  .card-body{padding:20px;}
+  .card.collapsed .card-body{display:none;}
+  .chevron{color:var(--t3);font-size:12px;transition:transform .2s;}
+  .card:not(.collapsed) .chevron{transform:rotate(90deg);color:var(--amber);}
+
+  /* Form elements */
+  label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--t3);text-transform:uppercase;margin-bottom:5px;margin-top:14px;}
+  label:first-child{margin-top:0;}
+  input,textarea,select{
+    width:100%;background:var(--bg-p2);border:1px solid var(--hairline);color:var(--t1);
+    font-family:var(--sans);font-size:14px;padding:9px 12px;
+    outline:none;transition:border-color .2s;resize:vertical;
+  }
+  input:focus,textarea:focus{border-color:var(--cyan);}
+  input[type="range"]{padding:0;background:none;border:none;cursor:pointer;}
+  input[type="password"]{letter-spacing:.1em;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:600px){.row2{grid-template-columns:1fr;}}
+
+  /* Buttons */
+  .btn{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--amber);color:var(--amber);background:transparent;padding:8px 16px;cursor:pointer;transition:.2s;}
+  .btn:hover{background:var(--amber);color:var(--bg);}
+  .btn.ghost{border-color:var(--hairline);color:var(--t3);}
+  .btn.ghost:hover{border-color:var(--t2);color:var(--t1);background:transparent;}
+  .btn.danger{border-color:var(--red);color:var(--red);}
+  .btn.danger:hover{background:var(--red);color:var(--bg);}
+  .btn.primary{background:var(--amber);color:var(--bg);border-color:var(--amber);font-size:13px;padding:10px 22px;}
+  .btn.primary:hover{box-shadow:0 0 20px rgba(255,179,71,.4);}
+  .btn.secondary{border-color:var(--cyan);color:var(--cyan);}
+  .btn.secondary:hover{background:var(--cyan);color:var(--bg);}
+
+  /* Dynamic list items */
+  .dyn-item{background:var(--bg-p3);border:1px solid var(--hairline);padding:16px;margin-bottom:10px;position:relative;}
+  .dyn-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .dyn-item-head span{font-family:var(--mono);font-size:11px;color:var(--cyan);letter-spacing:.06em;}
+  .dyn-add{display:flex;align-items:center;gap:8px;margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--t3);cursor:pointer;border:1px dashed var(--hairline);padding:10px 14px;width:100%;background:transparent;transition:border-color .2s;}
+  .dyn-add:hover{border-color:var(--cyan);color:var(--cyan);}
+  .achievement-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;}
+  .achievement-row textarea{min-height:52px;}
+  .achievement-row .btn.danger{flex-shrink:0;padding:8px 10px;align-self:flex-start;margin-top:0;}
+
+  /* Photo */
+  .photo-row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;}
+  .photo-preview{width:120px;height:120px;object-fit:cover;object-position:center top;border:1px solid var(--hairline);flex-shrink:0;background:var(--bg-p2);}
+  .photo-right{flex:1;min-width:200px;}
+
+  /* Range display */
+  .range-row{display:flex;align-items:center;gap:12px;}
+  .range-row input{flex:1;}
+  .range-val{font-family:var(--mono);font-size:13px;color:var(--amber);min-width:38px;text-align:right;}
+
+  /* GitHub config card */
+  .gh-note{font-family:var(--mono);font-size:11px;color:var(--t3);margin-top:8px;line-height:1.5;}
+  .gh-note a{color:var(--cyan);}
+  .token-warn{background:rgba(255,179,71,.06);border:1px solid rgba(255,179,71,.2);padding:10px 14px;margin-top:12px;font-size:12.5px;color:var(--t2);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">⚙ ADMIN PANEL — M.H. TAHJIB PORTFOLIO</div>
+  <div class="topbar-right">
+    <a href="./index.html" target="_blank" class="btn ghost">↗ Preview site</a>
+    <button class="btn secondary" onclick="loadFromGitHub()">⬇ Load</button>
+    <button class="btn primary" onclick="saveToGitHub()">⬆ Save to GitHub</button>
+    <span class="status-pill" id="statusPill">IDLE</span>
+  </div>
+</div>
+
+<main>
+
+  <!-- GITHUB CONFIG -->
+  <div class="card" id="card-gh">
+    <div class="card-head" onclick="toggleCard('gh')">
+      <div><span class="label">Step 1</span><h3>GitHub Connection</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="row2">
+        <div>
+          <label>GitHub Owner (username or org)</label>
+          <input id="gh-owner" placeholder="your-github-username">
+        </div>
+        <div>
+          <label>Repository Name</label>
+          <input id="gh-repo" placeholder="portfolio">
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Branch</label>
+          <input id="gh-branch" value="main">
+        </div>
+        <div>
+          <label>File path</label>
+          <input id="gh-path" value="data.json">
+        </div>
+      </div>
+      <label>Personal Access Token (PAT)</label>
+      <input id="gh-token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+      <div class="token-warn">🔒 Token is stored in <strong>sessionStorage only</strong> — cleared when you close this tab. Never committed anywhere.</div>
+      <p class="gh-note">Need a token? <a href="https://github.com/settings/tokens/new?scopes=repo&description=Portfolio+Admin" target="_blank">Create one here</a> with <code>repo</code> scope. Then click <strong>⬇ Load</strong> above to pull current data, edit, and <strong>⬆ Save</strong> to push.</p>
+    </div>
+  </div>
+
+  <!-- META -->
+  <div class="card" id="card-meta">
+    <div class="card-head" onclick="toggleCard('meta')">
+      <div><span class="label">Section</span><h3>Meta & Status</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <label>Page Title (browser tab)</label>
+      <input id="meta-title" value="M. H. Tahjib - Engineering Business Development Professional">
+      <label>Status Badge Text</label>
+      <input id="meta-status" value="SYSTEM ONLINE — OPEN TO NEW CONNECTIONS">
+      <label>Meta Description (SEO)</label>
+      <input id="meta-desc">
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="card" id="card-hero">
+    <div class="card-head" onclick="toggleCard('hero')">
+      <div><span class="label">Section</span><h3>Hero</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <label>Full Name</label>
+      <input id="hero-name">
+      <label>Role Line (under name)</label>
+      <input id="hero-role">
+      <label>Tagline — basic HTML ok (<em>, <strong>)</label>
+      <textarea id="hero-tagline" rows="2"></textarea>
+    </div>
+  </div>
+
+  <!-- PHOTO -->
+  <div class="card" id="card-photo">
+    <div class="card-head" onclick="toggleCard('photo')">
+      <div><span class="label">Section</span><h3>Profile Photo</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="photo-row">
+        <img class="photo-preview" id="photoPreview" src="" alt="Preview">
+        <div class="photo-right">
+          <label>Upload new photo (JPEG/PNG)</label>
+          <input type="file" id="photoFile" accept="image/jpeg,image/png" onchange="handlePhoto(this)">
+          <p style="color:var(--t3);font-size:12px;margin-top:8px;">Photo is embedded as base64 in data.json — no separate file needed.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAMEPLATE -->
+  <div class="card" id="card-nameplate">
+    <div class="card-head" onclick="toggleCard('nameplate')">
+      <div><span class="label">Section</span><h3>Nameplate Data</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div id="nameplate-list"></div>
+      <button class="dyn-add" onclick="addNameplateRow()">+ Add row</button>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="card" id="card-about">
+    <div class="card-head" onclick="toggleCard('about')">
+      <div><span class="label">Section</span><h3>About Paragraphs</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div id="about-list"></div>
+      <button class="dyn-add" onclick="addAboutPara()">+ Add paragraph</button>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="card" id="card-timeline">
+    <div class="card-head" onclick="toggleCard('timeline')">
+      <div><span class="label">Section</span><h3>Career Timeline</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div id="timeline-list"></div>
+      <button class="dyn-add" onclick="addTimelineEntry()">+ Add role</button>
+    </div>
+  </div>
+
+  <!-- CAPABILITIES -->
+  <div class="card" id="card-caps">
+    <div class="card-head" onclick="toggleCard('caps')">
+      <div><span class="label">Section</span><h3>Capabilities / Gauges</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div id="caps-list"></div>
+      <button class="dyn-add" onclick="addCapability()">+ Add capability</button>
+    </div>
+  </div>
+
+  <!-- PARAMETERS -->
+  <div class="card" id="card-params">
+    <div class="card-head" onclick="toggleCard('params')">
+      <div><span class="label">Section</span><h3>Operating Parameters</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div id="params-list"></div>
+      <button class="dyn-add" onclick="addParam()">+ Add parameter</button>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="card" id="card-contact">
+    <div class="card-head" onclick="toggleCard('contact')">
+      <div><span class="label">Section</span><h3>Contact Details</h3></div>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="row2">
+        <div><label>Email</label><input id="c-email" type="email"></div>
+        <div><label>Phone</label><input id="c-phone"></div>
+      </div>
+      <div class="row2">
+        <div><label>LinkedIn URL</label><input id="c-linkedin" type="url"></div>
+        <div><label>LinkedIn Display Text</label><input id="c-linkedin-display"></div>
+      </div>
+      <label>Location</label>
+      <input id="c-location">
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────────────
+let photoB64 = '';   // current base64 data URL for photo
+
+// ── Card toggle ─────────────────────────────────────────────────────────────
+function toggleCard(id) {
+  document.getElementById('card-' + id).classList.toggle('collapsed');
+}
+// Start most cards collapsed
+['meta','hero','photo','nameplate','about','timeline','caps','params','contact'].forEach(id => {
+  document.getElementById('card-' + id).classList.add('collapsed');
+});
+
+// ── Status pill ─────────────────────────────────────────────────────────────
+function setStatus(msg, type) {
+  const p = document.getElementById('statusPill');
+  p.textContent = msg;
+  p.className = 'status-pill' + (type ? ' ' + type : '');
+}
+
+// ── Photo ────────────────────────────────────────────────────────────────────
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photoB64 = e.target.result;
+    document.getElementById('photoPreview').src = photoB64;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Dynamic list builders ────────────────────────────────────────────────────
+
+function nameplate_html(row, i) {
+  return `<div class="dyn-item" id="np-${i}">
+    <div class="dyn-item-head"><span>ROW ${i+1}</span><button class="btn danger" onclick="this.closest('.dyn-item').remove()">✕</button></div>
+    <div class="row2">
+      <div><label>Key</label><input class="np-key" value="${esc(row.key)}"></div>
+      <div><label>Value</label><input class="np-val" value="${esc(row.value)}"></div>
+    </div>
+  </div>`;
+}
+function addNameplateRow(row={key:'',value:''}) {
+  const list = document.getElementById('nameplate-list');
+  const i = list.children.length;
+  list.insertAdjacentHTML('beforeend', nameplate_html(row, i));
+}
+
+function about_html(text, i) {
+  return `<div class="dyn-item">
+    <div class="dyn-item-head"><span>PARAGRAPH ${i+1}</span><button class="btn danger" onclick="this.closest('.dyn-item').remove()">✕</button></div>
+    <label>Content (HTML ok: &lt;strong&gt;, &lt;span class="highlight"&gt;)</label>
+    <textarea class="about-para" rows="3">${esc(text)}</textarea>
+  </div>`;
+}
+function addAboutPara(text='') {
+  const list = document.getElementById('about-list');
+  list.insertAdjacentHTML('beforeend', about_html(text, list.children.length));
+}
+
+function timeline_html(item, i) {
+  const ach = item.achievements.map((a, j) => `
+    <div class="achievement-row">
+      <textarea class="tl-ach" rows="2">${esc(a)}</textarea>
+      <button class="btn danger" onclick="this.closest('.achievement-row').remove()">✕</button>
+    </div>`).join('');
+  return `<div class="dyn-item" id="tl-${i}">
+    <div class="dyn-item-head"><span>ROLE ${i+1}</span><button class="btn danger" onclick="this.closest('.dyn-item').remove()">✕</button></div>
+    <div class="row2">
+      <div><label>Job Title</label><input class="tl-role" value="${esc(item.role)}"></div>
+      <div><label>Organisation</label><input class="tl-org" value="${esc(item.org)}"></div>
+    </div>
+    <label>Dates</label><input class="tl-dates" value="${esc(item.dates)}">
+    <label>Achievements (HTML ok for bold, etc.)</label>
+    <div class="tl-ach-list">${ach}</div>
+    <button class="dyn-add" style="margin-top:6px;" onclick="addAchievement(this)">+ Add achievement</button>
+  </div>`;
+}
+function addTimelineEntry(item={role:'',org:'',dates:'',achievements:['']}) {
+  const list = document.getElementById('timeline-list');
+  list.insertAdjacentHTML('beforeend', timeline_html(item, list.children.length));
+}
+function addAchievement(btn) {
+  btn.previousElementSibling.insertAdjacentHTML('beforeend', `
+    <div class="achievement-row">
+      <textarea class="tl-ach" rows="2"></textarea>
+      <button class="btn danger" onclick="this.closest('.achievement-row').remove()">✕</button>
+    </div>`);
+}
+
+function cap_html(cap, i) {
+  return `<div class="dyn-item">
+    <div class="dyn-item-head"><span>CAPABILITY ${i+1}</span><button class="btn danger" onclick="this.closest('.dyn-item').remove()">✕</button></div>
+    <label>Label</label><input class="cap-label" value="${esc(cap.label)}">
+    <label>Level (%)</label>
+    <div class="range-row">
+      <input type="range" class="cap-val" min="0" max="100" value="${cap.value}" oninput="this.nextElementSibling.textContent=this.value+'%'">
+      <span class="range-val">${cap.value}%</span>
+    </div>
+  </div>`;
+}
+function addCapability(cap={label:'',value:80}) {
+  const list = document.getElementById('caps-list');
+  list.insertAdjacentHTML('beforeend', cap_html(cap, list.children.length));
+}
+
+function param_html(p, i) {
+  return `<div class="dyn-item">
+    <div class="dyn-item-head"><span>PARAMETER ${i+1}</span><button class="btn danger" onclick="this.closest('.dyn-item').remove()">✕</button></div>
+    <div class="row2">
+      <div><label>Key</label><input class="p-key" value="${esc(p.key)}"></div>
+      <div><label>Value</label><input class="p-val" value="${esc(p.value)}"></div>
+    </div>
+    <label>Note (smaller text)</label><input class="p-note" value="${esc(p.note)}">
+  </div>`;
+}
+function addParam(p={key:'',value:'',note:''}) {
+  const list = document.getElementById('params-list');
+  list.insertAdjacentHTML('beforeend', param_html(p, list.children.length));
+}
+
+// ── Serialize form → data object ─────────────────────────────────────────────
+function serializeForm() {
+  return {
+    meta: {
+      title:       document.getElementById('meta-title').value.trim(),
+      description: document.getElementById('meta-desc').value.trim(),
+      status:      document.getElementById('meta-status').value.trim()
+    },
+    hero: {
+      name:    document.getElementById('hero-name').value.trim(),
+      role:    document.getElementById('hero-role').value.trim(),
+      tagline: document.getElementById('hero-tagline').value.trim()
+    },
+    photo: photoB64,
+    nameplate: [...document.querySelectorAll('#nameplate-list .dyn-item')].map(el => ({
+      key:   el.querySelector('.np-key').value.trim(),
+      value: el.querySelector('.np-val').value.trim()
+    })),
+    about: [...document.querySelectorAll('.about-para')].map(el => el.value.trim()),
+    timeline: [...document.querySelectorAll('#timeline-list .dyn-item')].map(el => ({
+      role:         el.querySelector('.tl-role').value.trim(),
+      org:          el.querySelector('.tl-org').value.trim(),
+      dates:        el.querySelector('.tl-dates').value.trim(),
+      achievements: [...el.querySelectorAll('.tl-ach')].map(a => a.value.trim()).filter(Boolean)
+    })),
+    capabilities: [...document.querySelectorAll('#caps-list .dyn-item')].map(el => ({
+      label: el.querySelector('.cap-label').value.trim(),
+      value: parseInt(el.querySelector('.cap-val').value)
+    })),
+    parameters: [...document.querySelectorAll('#params-list .dyn-item')].map(el => ({
+      key:   el.querySelector('.p-key').value.trim(),
+      value: el.querySelector('.p-val').value.trim(),
+      note:  el.querySelector('.p-note').value.trim()
+    })),
+    contact: {
+      email:           document.getElementById('c-email').value.trim(),
+      phone:           document.getElementById('c-phone').value.trim(),
+      linkedin:        document.getElementById('c-linkedin').value.trim(),
+      linkedin_display:document.getElementById('c-linkedin-display').value.trim(),
+      location:        document.getElementById('c-location').value.trim()
+    }
+  };
+}
+
+// ── Populate form from data object ───────────────────────────────────────────
+function populateForm(d) {
+  document.getElementById('meta-title').value  = d.meta?.title  || '';
+  document.getElementById('meta-status').value = d.meta?.status || '';
+  document.getElementById('meta-desc').value   = d.meta?.description || '';
+
+  document.getElementById('hero-name').value    = d.hero?.name    || '';
+  document.getElementById('hero-role').value    = d.hero?.role    || '';
+  document.getElementById('hero-tagline').value = d.hero?.tagline || '';
+
+  if (d.photo) { photoB64 = d.photo; document.getElementById('photoPreview').src = d.photo; }
+
+  document.getElementById('nameplate-list').innerHTML = '';
+  (d.nameplate || []).forEach(r => addNameplateRow(r));
+
+  document.getElementById('about-list').innerHTML = '';
+  (d.about || []).forEach(p => addAboutPara(p));
+
+  document.getElementById('timeline-list').innerHTML = '';
+  (d.timeline || []).forEach(item => addTimelineEntry(item));
+
+  document.getElementById('caps-list').innerHTML = '';
+  (d.capabilities || []).forEach(c => addCapability(c));
+
+  document.getElementById('params-list').innerHTML = '';
+  (d.parameters || []).forEach(p => addParam(p));
+
+  const c = d.contact || {};
+  document.getElementById('c-email').value            = c.email            || '';
+  document.getElementById('c-phone').value            = c.phone            || '';
+  document.getElementById('c-linkedin').value         = c.linkedin         || '';
+  document.getElementById('c-linkedin-display').value = c.linkedin_display || '';
+  document.getElementById('c-location').value         = c.location         || '';
+}
+
+// ── GitHub API ───────────────────────────────────────────────────────────────
+function getConfig() {
+  const owner  = document.getElementById('gh-owner').value.trim();
+  const repo   = document.getElementById('gh-repo').value.trim();
+  const branch = document.getElementById('gh-branch').value.trim() || 'main';
+  const path   = document.getElementById('gh-path').value.trim() || 'data.json';
+  const token  = document.getElementById('gh-token').value.trim();
+
+  // Persist non-sensitive config
+  sessionStorage.setItem('gh_owner', owner);
+  sessionStorage.setItem('gh_repo', repo);
+  sessionStorage.setItem('gh_branch', branch);
+  sessionStorage.setItem('gh_path', path);
+  if (token) sessionStorage.setItem('gh_token', token);
+
+  return { owner, repo, branch, path, token: token || sessionStorage.getItem('gh_token') };
+}
+
+function restoreConfig() {
+  ['owner','repo','branch','path'].forEach(k => {
+    const val = sessionStorage.getItem('gh_' + k);
+    const el  = document.getElementById('gh-' + k);
+    if (val && el) el.value = val;
+  });
+}
+restoreConfig();
+
+async function loadFromGitHub() {
+  const { owner, repo, branch, path, token } = getConfig();
+  if (!owner || !repo || !token) { alert('Fill in GitHub Owner, Repo and Token first.'); return; }
+
+  setStatus('LOADING…', 'busy');
+  try {
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
+    const res = await fetch(url, { headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github.v3+json' } });
+    if (!res.ok) throw new Error('GitHub ' + res.status + ': ' + (await res.text()));
+    const file = await res.json();
+    sessionStorage.setItem('gh_sha', file.sha);
+    const data = JSON.parse(decodeURIComponent(escape(atob(file.content.replace(/\n/g, '')))));
+    populateForm(data);
+    setStatus('LOADED ✓', 'ok');
+  } catch(e) {
+    console.error(e);
+    setStatus('ERROR', 'err');
+    alert('Load failed: ' + e.message);
+  }
+}
+
+async function saveToGitHub() {
+  const { owner, repo, branch, path, token } = getConfig();
+  if (!owner || !repo || !token) { alert('Fill in GitHub Owner, Repo and Token first.'); return; }
+
+  setStatus('SAVING…', 'busy');
+  try {
+    const data     = serializeForm();
+    const json     = JSON.stringify(data, null, 2);
+    const encoded  = btoa(unescape(encodeURIComponent(json)));
+    const sha      = sessionStorage.getItem('gh_sha');
+
+    const body = { message: 'Update portfolio data [admin panel]', content: encoded, branch };
+    if (sha) body.sha = sha;
+
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { Authorization: 'token ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('GitHub ' + res.status + ': ' + (await res.text()));
+    const result = await res.json();
+    sessionStorage.setItem('gh_sha', result.content.sha);
+    setStatus('SAVED ✓', 'ok');
+  } catch(e) {
+    console.error(e);
+    setStatus('ERROR', 'err');
+    alert('Save failed: ' + e.message);
+  }
+}
+
+// ── Helper ───────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
